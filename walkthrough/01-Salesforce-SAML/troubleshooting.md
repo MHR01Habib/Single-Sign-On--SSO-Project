@@ -10,7 +10,7 @@ During this integration, I encountered several authentication and provisioning e
 
 **Lesson:** Existing security policies can interfere with new SSO integrations. Identify the applicable policy and scope any test exceptions carefully. The later displayed sign-in events showed Conditional Access as Not applied.
 
-![Device compliance restriction during sign-in](screenshots/39-error-device-compliance.png)
+![Device compliance restriction during sign-in](screenshots/11.png)
 
 ## 2. AADSTS900561 — GET versus POST
 
@@ -20,7 +20,7 @@ During this integration, I encountered several authentication and provisioning e
 
 **Lesson:** An endpoint method error does not automatically mean the SAML binding configuration is wrong.
 
-![AADSTS900561 endpoint request method mismatch](screenshots/40-error-aadsts900561-get-post.png)
+![AADSTS900561 endpoint request method mismatch](screenshots/12.png)
 
 ## 3. AADSTS50105 — unassigned user (expected denial)
 
@@ -30,7 +30,7 @@ During this integration, I encountered several authentication and provisioning e
 
 **Lesson:** Successful identity authentication and authorization to use an application are separate controls.
 
-![Expected application assignment error](screenshots/41-negative-test-aadsts50105.png)
+![Expected application assignment error](screenshots/13.png)
 
 ## 4. Salesforce Error 5 — missing required email
 
@@ -40,9 +40,9 @@ During this integration, I encountered several authentication and provisioning e
 
 **Lesson:** Verify that required identity attributes contain usable values before provisioning.
 
-![Missing Email field error](screenshots/43-error-jit-missing-email.png)
+![Missing Email field error](screenshots/15.png)
 
-![Corrected email mapping](screenshots/46-corrected-email-claim.png)
+![Corrected email mapping](screenshots/17.png)
 
 ## 5. Incorrect source attribute selected
 
@@ -52,7 +52,7 @@ During this integration, I encountered several authentication and provisioning e
 
 **Lesson:** Similar-looking source attributes should be checked against the intended identity mapping.
 
-![Incorrect local UPN attribute before correction](screenshots/45-incorrect-local-upn-claim.png)
+![Incorrect local UPN attribute before correction](screenshots/16.png)
 
 ## 6. Salesforce email verification
 
@@ -64,9 +64,9 @@ During this integration, I encountered several authentication and provisioning e
 
 **Lesson:** A UPN is not necessarily a deliverable email address; federation, provisioning and interactive login are separate milestones.
 
-![Additional Salesforce identity verification challenge](screenshots/47-salesforce-email-verification-challenge.png)
+![Additional Salesforce identity verification challenge](screenshots/18.png)
 
-![Account creation verified independently of email verification](screenshots/49-jit-created-user-list.png)
+![Account creation verified independently of email verification](screenshots/19.png)
 
 ## 7. AADSTS50126 — invalid credentials
 
