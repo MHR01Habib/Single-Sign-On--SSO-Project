@@ -4,7 +4,7 @@
 
 In this project, I connected Salesforce to Microsoft Entra ID using SAML 2.0. My goal was to let approved employees use their existing company accounts to sign in and have Salesforce create their accounts automatically.
 
-I used Detrova Mobility, my simulated company with 123 employee identities, and Salesforce Developer Edition. This project builds on my previous [Zero Trust IAM project](https://github.com/MHR01Habib/Zero-Trust-IAM-Architecture-Microsoft-EntraID).
+I used Detrova Mobility, my simulated company with 120 employee identities, and Salesforce Developer Edition. This project builds on my previous [Zero Trust IAM project](https://github.com/MHR01Habib/Zero-Trust-IAM-Architecture-Microsoft-EntraID).
 
 **Tools used:** Microsoft Entra ID, Salesforce, SAML 2.0, XML and Just-in-Time (JIT) provisioning.
 
