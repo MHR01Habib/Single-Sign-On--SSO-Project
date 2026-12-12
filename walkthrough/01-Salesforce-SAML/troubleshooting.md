@@ -1,66 +1,66 @@
 # Troubleshooting & Lessons Learned
 
-During this integration, I encountered several authentication and provisioning errors. I documented what the error showed, how I investigated it and what I learned. Expected negative tests are distinguished from configuration issues.
+During this project, I ran into several errors while setting up SSO and JIT. Here are the problems I found, what I did and what I learned.
 
-## 1. Conditional Access device compliance block
+## 1. Conditional Access device compliance
 
-**Issue:** The first unassigned-user attempt was blocked by a device compliance requirement from my earlier Zero Trust lab.
+**Problem:** A device compliance policy blocked my first sign-in attempt.
 
-**Resolution:** I adjusted the Conditional Access configuration and retested. The exact policy modification and original error code were not recorded.
+**What I did:** I adjusted the Conditional Access configuration and tried again. I did not record the exact policy change or the original error code.
 
-**Lesson:** Existing security policies can interfere with new SSO integrations. Identify the applicable policy and scope any test exceptions carefully. The later displayed sign-in events showed Conditional Access as Not applied.
+**What I learned:** Existing security policies can affect a new SSO setup. I should check which policies apply to the user and device before making changes. Later sign-in events showed Conditional Access as Not applied.
 
-![Device compliance restriction during sign-in](screenshots/11.png)
+![Device compliance error](screenshots/11.png)
 
-## 2. AADSTS900561 — GET versus POST
+## 2. AADSTS900561: GET and POST request error
 
-**Issue:** The Microsoft authentication endpoint expected a POST request but received a GET request.
+**Problem:** The Microsoft sign-in endpoint expected a POST request but received a GET request.
 
-**Resolution:** I continued testing without changing the configured SAML HTTP Redirect request binding. The exact cause was not confirmed; an interrupted browser flow was a possible explanation.
+**What I did:** I continued testing without changing the SAML HTTP Redirect setting. The exact cause was not confirmed.
 
-**Lesson:** An endpoint method error does not automatically mean the SAML binding configuration is wrong.
+**What I learned:** An HTTP request error does not always mean the SAML configuration is wrong.
 
-![AADSTS900561 endpoint request method mismatch](screenshots/12.png)
+![HTTP request error](screenshots/12.png)
 
-## 3. AADSTS50105 — unassigned user (expected denial)
+## 3. AADSTS50105: Employee not assigned
 
-**Issue:** An employee without an application assignment attempted Salesforce SSO.
+**Problem:** An employee who was not assigned to Salesforce tried to sign in.
 
-**Result:** Entra returned the expected application assignment error. No fix was required.
+**Result:** Entra blocked the attempt, which was expected. No fix was needed.
 
-**Lesson:** Successful identity authentication and authorization to use an application are separate controls.
+**What I learned:** Having a valid company account does not mean an employee has permission to use every application.
 
-![Expected application assignment error](screenshots/13.png)
+![Application assignment error](screenshots/13.png)
 
-## 4. Salesforce Error 5 — missing required email
+## 4. Salesforce Error 5: Missing email
 
-**Issue:** Salesforce could not create a new user because the required Email field was missing.
+**Problem:** Salesforce could not create Brenda's account because the required Email field was missing.
 
-**Resolution:** I changed the custom `User.Email` claim from `user.mail` to `user.userprincipalname`. Brenda's account was subsequently created.
+**What I did:** I changed the `User.Email` claim from `user.mail` to `user.userprincipalname`. Salesforce created her account after I tried again.
 
-**Lesson:** Verify that required identity attributes contain usable values before provisioning.
+**What I learned:** I should check that required user attributes contain values before setting up automatic account creation.
 
-![Missing Email field error](screenshots/15.png)
+![Missing email error](screenshots/15.png)
 
-![Corrected email mapping](screenshots/17.png)
+![Corrected email claim](screenshots/17.png)
 
-## 5. Incorrect source attribute selected
+## 5. Incorrect source attribute
 
-**Issue:** I initially selected `user.localuserprincipalname` when correcting the email claim.
+**Problem:** I selected `user.localuserprincipalname` instead of `user.userprincipalname` when correcting the email mapping.
 
-**Resolution:** I changed it to `user.userprincipalname` before saving.
+**What I did:** I selected the correct attribute before saving.
 
-**Lesson:** Similar-looking source attributes should be checked against the intended identity mapping.
+**What I learned:** Some directory attributes have similar names but serve different purposes. I should check which one I need.
 
-![Incorrect local UPN attribute before correction](screenshots/16.png)
+![Incorrect source attribute](screenshots/16.png)
 
-## 6. AADSTS50126 — invalid credentials
+## 6. AADSTS50126: Invalid credentials
 
-**Issue:** Emma Howard's sign-in failed with error 50126 in the Entra sign-in logs.
+**Problem:** Emma Howard's sign-in attempt failed.
 
-**Investigation:** The log explicitly reported invalid username or password. It did not identify which credential was wrong. A successful retest was not performed.
+**What I found:** The Entra sign-in log showed error 50126, meaning the username or password was incorrect. The log did not show which one was wrong. I did not complete a successful retest.
 
-**Lesson:** Not every SSO failure is caused by the SAML configuration. Start with the recorded error code and failure reason.
+**What I learned:** Not every SSO problem is caused by the application configuration. Checking the sign-in error code is a good first step.
 
 ---
 

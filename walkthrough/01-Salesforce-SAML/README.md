@@ -2,113 +2,111 @@
 
 ## Overview
 
-In this walkthrough, I integrated Salesforce with Microsoft Entra ID in my simulated enterprise environment, Detrova Mobility. The goal was to allow authorized employees to authenticate with their existing company identities and automatically create Salesforce accounts using Just-in-Time (JIT) provisioning.
+In this project, I connected Salesforce to Microsoft Entra ID using SAML 2.0. My goal was to let approved employees use their existing company accounts to sign in and have Salesforce create their accounts automatically.
 
-I used my existing Entra ID tenant with 123 simulated employee identities and a Salesforce Developer Edition organization. This builds on my previous [Zero Trust IAM project](https://github.com/MHR01Habib/Zero-Trust-IAM-Architecture-Microsoft-EntraID).
+I used Detrova Mobility, my simulated company with 123 employee identities, and Salesforce Developer Edition. This project builds on my previous [Zero Trust IAM project](https://github.com/MHR01Habib/Zero-Trust-IAM-Architecture-Microsoft-EntraID).
 
-**Technologies:** Microsoft Entra ID, Salesforce, SAML 2.0, federation metadata (XML), JIT provisioning.
-
-**Lab result:** SAML authentication at Entra, automatic Salesforce account creation, profile assignment and unauthorized access denial were verified.
+**Tools used:** Microsoft Entra ID, Salesforce, SAML 2.0, XML and Just-in-Time (JIT) provisioning.
 
 ## Authentication flow
 
 ```mermaid
 flowchart TD
     A[Employee opens Salesforce] --> B[Select Detrova Entra ID]
-    B --> C[Entra ID authenticates employee]
-    C --> D{Application assignment valid?}
-    D -->|No| E[Access denied - AADSTS50105]
-    D -->|Yes| F[Signed SAML response sent to Salesforce]
-    F --> G[Salesforce validates assertion]
-    G --> H{Matching user exists?}
-    H -->|No| I[JIT creates user with Standard User profile]
+    B --> C[Entra ID checks employee identity]
+    C --> D{Is the employee assigned to Salesforce?}
+    D -->|No| E[Access denied: AADSTS50105]
+    D -->|Yes| F[Entra sends a signed SAML response]
+    F --> G[Salesforce validates the response]
+    G --> H{Does the user account exist?}
+    H -->|No| I[JIT creates a Standard User account]
     H -->|Yes| J[Match existing account]
     I --> K[Salesforce user account identified]
     J --> K
 ```
 
-This diagram shows the intended federation and account provisioning flow.
+This diagram shows how Entra ID checks the user's identity and application access before Salesforce matches or creates an account.
 
----
+## Step 1: Add Salesforce to Entra ID
 
-## Step 1 — Add Salesforce to Microsoft Entra ID
+I went to **Enterprise applications > New application** and selected Salesforce from the application gallery.
 
-I navigated to **Enterprise applications > New application** and selected Salesforce from the application gallery.
+This created a service principal in my Entra tenant. I can use it to manage who has access to Salesforce, configure SSO and review sign-in logs.
 
-This created the enterprise application (service principal) in my tenant. It provides a central place to manage Salesforce access, SSO settings and sign-in logs.
+![Salesforce application gallery](screenshots/01.png)
 
-![Selecting Salesforce in the Microsoft Entra application gallery](screenshots/01.png)
+## Step 2: Enable SAML in Salesforce
 
-## Step 2 — Enable SAML in Salesforce
+In Salesforce Developer Edition, I went to **Setup > Single Sign-On Settings** and enabled SAML.
 
-I created a Salesforce Developer Edition organization and navigated to **Setup > Single Sign-On Settings**. I enabled SAML while keeping the native Salesforce login available.
+This allows Salesforce to accept sign-in information from an identity provider such as Entra ID. I kept the regular Salesforce login available for administrator access.
 
-Salesforce needs to support SAML so that it can accept authentication responses from an external identity provider instead of requiring a separate Salesforce password.
+![SAML enabled in Salesforce](screenshots/02.png)
 
-![Enabling SAML authentication in Salesforce](screenshots/02.png)
+## Step 3: Configure the basic SAML settings
 
-## Step 3 — Configure Basic SAML settings
+In Entra ID, I went to **Salesforce > Single sign-on > SAML** and entered my Salesforce My Domain URL in the following fields:
 
-In Entra, I opened **Salesforce > Single sign-on > SAML** and configured the following values using my Salesforce My Domain URL:
-
-| Setting | Purpose |
+| Setting | What it does |
 |---|---|
-| Identifier (Entity ID) | Identifies Salesforce in the federation relationship |
-| Reply URL (ACS) | Endpoint where Salesforce receives the SAML response |
-| Sign-on URL | Salesforce login page used to initiate SSO |
+| Identifier (Entity ID) | Identifies Salesforce to Entra ID. |
+| Reply URL (ACS) | Tells Entra where to send the SAML response. |
+| Sign-on URL | Points users to the Salesforce login page. |
 
-All three used the same Salesforce My Domain URL in this lab. I later confirmed the Entity ID and ACS against Salesforce's metadata. Relay State and Logout URL were left blank in the saved Entra configuration.
+All three used the same URL in my lab. I checked the Entity ID and Reply URL against the Salesforce metadata. I left Relay State and Logout URL blank in Entra.
 
-![Saved Basic SAML settings, default claims and signing certificate in Entra](screenshots/03.png)
+![Basic SAML settings in Entra ID](screenshots/03.png)
 
-## Step 4 — Establish trust between Entra ID and Salesforce
+## Step 4: Connect Entra ID and Salesforce
 
-I downloaded the Entra Federation Metadata XML and imported it into Salesforce using **New from Metadata File**. I named the configuration `Detrova Entra ID`.
+I downloaded the Federation Metadata XML file from Entra ID. In Salesforce, I selected **New from Metadata File** and imported it. I named the configuration Detrova Entra ID.
 
-The metadata supplied the issuer, identity provider login URL and public signing certificate. I used RSA-SHA256 for Salesforce request signing and HTTP Redirect for SP-initiated requests. Salesforce was configured to accept signed SAML assertions; assertion encryption was not enabled.
+The metadata contains information such as the identity provider's issuer, login URL and public signing certificate. Salesforce uses this certificate to check that the SAML response comes from Entra ID and has not been changed.
 
-After saving, I downloaded the Salesforce SP metadata and verified that its Entity ID and HTTP POST ACS endpoint matched the saved Entra settings. This avoids relying on guessed endpoint URLs.
+I selected RSA-SHA256 for request signing and HTTP Redirect for requests started by Salesforce. I did not enable assertion encryption.
 
-![Saved Salesforce SAML settings and service provider endpoints](screenshots/04.png)
+I also checked the Salesforce metadata to make sure its Entity ID and HTTP POST Reply URL matched the settings in Entra.
 
-## Step 5 — Enable the SSO login option
+![Salesforce SAML configuration and endpoints](screenshots/04.png)
 
-In Salesforce, I went to **My Domain > Authentication Configuration** and enabled `Detrova Entra ID` alongside `Login Form`.
+## Step 5: Add the SSO login option
 
-This allowed employees to start SSO from the Salesforce login page. I kept the original login form available so I would not lose administrator access if the SSO configuration failed.
+I went to **My Domain > Authentication Configuration** in Salesforce and enabled Detrova Entra ID alongside the regular Login Form.
 
-![Both native login and Detrova Entra ID enabled](screenshots/05.png)
+Employees can now start the SSO process from the Salesforce login page. I kept the regular login option so I could still access my administrator account if something went wrong.
 
-## Step 6 — Restrict application access
+![Salesforce login options](screenshots/05.png)
 
-In Entra, I opened **Salesforce > Properties** and verified these settings:
+## Step 6: Control who can access Salesforce
 
-- Enabled for users to sign in: **Yes**
-- Assignment required: **Yes**
-- Visible to users: **Yes**
+In Entra ID, I went to **Salesforce > Properties** and checked the following settings:
 
-Requiring assignment prevents ordinary unassigned employees from obtaining federated access through Entra. This is especially important before enabling automatic account creation.
+- Enabled for users to sign in: Yes
+- Assignment required: Yes
+- Visible to users: Yes
 
-![Salesforce enterprise application properties with assignment required](screenshots/06.png)
+Assignment required is important because it prevents unassigned employees from getting access through Entra ID. Assigned users can also find Salesforce in the My Apps portal.
 
-## Step 7 — Enable Just-in-Time provisioning
+![Salesforce application access settings](screenshots/06.png)
 
-Back in Salesforce, I edited the `Detrova Entra ID` SAML configuration and selected:
+## Step 7: Enable Just-in-Time (JIT) provisioning
 
-- SAML Identity Type: **Federation ID**
-- Identity Location: **NameIdentifier element of the Subject statement**
-- User Provisioning Enabled: **Checked**
-- User Provisioning Type: **Standard**
+In Salesforce, I edited the Detrova Entra ID SAML settings and configured:
 
-JIT allows Salesforce to create a user record during the first valid federated sign-in rather than requiring an administrator to create the account in advance.
+- SAML Identity Type: Federation ID
+- Identity Location: NameIdentifier in the Subject statement
+- User Provisioning Enabled: Yes
+- User Provisioning Type: Standard
 
-![Standard JIT enabled with Federation ID and NameIdentifier](screenshots/07.png)
+JIT lets Salesforce create an account when an approved employee signs in for the first time through SSO. I do not have to create each account manually.
 
-## Step 8 — Configure SAML attribute mappings
+![JIT provisioning settings](screenshots/07.png)
 
-In Entra, I opened **Single sign-on > Attributes & Claims** and added Salesforce-specific claims. I left the namespace blank so Salesforce would receive the expected attribute names.
+## Step 8: Map user information
 
-| Claim | Final source | Type |
+I went to **Salesforce > Single sign-on > Attributes & Claims** in Entra ID and added the claims Salesforce needs to create a user. I left the namespace blank.
+
+| Claim | Source in Entra ID | Type |
 |---|---|---|
 | NameID | `user.userprincipalname` | Dynamic |
 | `User.Username` | `user.userprincipalname` | Dynamic |
@@ -117,99 +115,113 @@ In Entra, I opened **Single sign-on > Attributes & Claims** and added Salesforce
 | `User.Email` | `user.userprincipalname` | Dynamic |
 | `User.ProfileId` | `Standard User` | Static |
 
-Dynamic claims change depending on the employee signing in. The static profile claim assigns the same Salesforce profile to provisioned employees. The screenshot below shows the initial `user.mail` mapping, which I corrected during testing in Step 12.
+Dynamic claims pull information from the account of the employee signing in. For example, the first and last names change depending on the employee. The static claim always sends Standard User as the Salesforce profile.
 
-![Initial custom JIT claims before correcting the email mapping](screenshots/08.png)
+The screenshot shows my original email mapping using `user.mail`. I corrected it in Step 12.
 
-## Step 9 — Verify the Salesforce license and profile
+![SAML claims for JIT provisioning](screenshots/08.png)
 
-I checked **Setup > Company Information > User Licenses** and confirmed two Salesforce licenses were available. I then opened **Setup > Profiles > Standard User** and verified that the profile uses the Salesforce license.
+## Step 9: Check Salesforce licenses and profiles
 
-The license determines which features are available to the account, while the profile determines baseline permissions. I chose a non-administrative profile instead of System Administrator.
+I went to **Setup > Company Information > User Licenses** and confirmed that two Salesforce licenses were available.
 
-![Salesforce user license availability](screenshots/09.png)
+![Available Salesforce licenses](screenshots/09.png)
 
-![Existing Standard User profile and its Salesforce license](screenshots/10.png)
+I then went to **Setup > Profiles > Standard User** and checked that the profile uses the Salesforce license.
 
-## Step 10 — Test an unassigned employee
+A license controls which features a user can use. A profile controls their basic permissions. I chose Standard User instead of System Administrator to avoid giving employees unnecessary administrator access.
 
-Before assigning employees, I attempted to sign in as the unassigned user `amorgan`. An existing device compliance Conditional Access policy initially blocked the attempt. After adjusting the policy for lab testing, I received `AADSTS50105`.
+![Standard User profile](screenshots/10.png)
 
-This was the expected result: the employee was not assigned to Salesforce, so Entra denied federated access. The precise Conditional Access change was not recorded; it should be reviewed before reusing the environment.
+## Step 10: Test an employee without access
 
-![Expected AADSTS50105 application assignment denial](screenshots/13.png)
+Before assigning anyone to Salesforce, I tried to sign in as an unassigned employee, amorgan.
 
-## Step 11 — Assign employees to Salesforce
+A device compliance policy blocked the first attempt. I adjusted the Conditional Access configuration for testing and tried again.
 
-I navigated to **Salesforce > Users and groups > Add user/group** and assigned Brenda Reyes and Emma Howard the Standard User application role.
+Entra returned error `AADSTS50105`, which means the user was not assigned to Salesforce. This was the result I expected. The exact policy change was not recorded.
 
-I used direct assignments because the lab was using Entra ID Free. The Entra application role controls the assignment in Entra; the Salesforce profile is assigned separately through the SAML claim.
+![Unassigned employee denied access](screenshots/13.png)
 
-![Two employees assigned the Standard User Entra application role](screenshots/14.png)
+## Step 11: Assign employees to Salesforce
 
-## Step 12 — Test JIT and resolve the missing email error
+I went to **Salesforce > Users and groups > Add user/group** in Entra ID.
 
-I initiated SSO as Brenda Reyes without creating a Salesforce account manually. Salesforce returned Error 5, `REQUIRED_FIELD_MISSING Email`.
+I assigned Brenda Reyes and Emma Howard the Standard User application role. I assigned them directly because my lab uses Entra ID Free.
 
-The initial mapping used `user.mail`, which apparently did not provide a populated email value. I changed `User.Email` to `user.userprincipalname`. I also caught an incorrect selection of `user.localuserprincipalname` before saving.
+The Entra assignment grants access through Entra. The Salesforce profile is set separately through the SAML claim.
 
-The corrected UPN mapping supplied an email-shaped value for this lab. In production, I would map a real, deliverable employee email address.
+![Employees assigned to Salesforce](screenshots/14.png)
 
-![Salesforce JIT error with required Email field missing in the URL](screenshots/15.png)
+## Step 12: Fix the missing email error
 
-![Corrected User.Email claim using user.userprincipalname](screenshots/17.png)
+I started the SSO process as Brenda without creating a Salesforce account first. Salesforce returned Error 5, `REQUIRED_FIELD_MISSING Email`.
 
-## Step 13 — Verify automatic account creation
+![Missing email error](screenshots/15.png)
 
-After retrying the SSO flow, I returned to the Salesforce administrator portal and opened **Profiles > Standard User > View Users**.
+My original `User.Email` claim used `user.mail`, which appeared to be empty. I changed the claim to `user.userprincipalname` and checked that I had selected the correct attribute.
 
-Brenda Reyes appeared as an active user. I opened her record and verified the username, email, Federation ID, Salesforce license and Standard User profile. This confirmed that JIT successfully created her account and that the profile mapping worked.
+This gave Salesforce a value for the required email field. In a real company, I would use the employee's actual email address.
 
-![Automatically provisioned Brenda Reyes account in the Standard User profile](screenshots/18.png)
+![Corrected User.Email claim](screenshots/17.png)
 
-![Provisioned account details including profile, license and Federation ID fields](screenshots/19.png)
+## Step 13: Confirm that JIT created the account
 
-## Step 14 — Review Entra sign-in logs
+After trying SSO again, I opened **Profiles > Standard User > View Users** in Salesforce.
 
-I opened **Salesforce > Sign-in logs** and reviewed seven interactive authentication events: four successful, two failed and one interrupted.
+Brenda Reyes appeared as an active user even though I had not created her account manually.
 
-- Brenda Reyes: successful Entra authentication; existing MFA evidence was noted in the token details. This does not prove that a fresh MFA challenge occurred.
-- Emma Howard: `AADSTS50126`, invalid username or password.
-- Unassigned employee: expected `AADSTS50105` denial.
+![Automatically created Salesforce account](screenshots/18.png)
 
-The displayed events showed Conditional Access as Not applied after the earlier lab change. This exercise helped distinguish authentication failures, authorization failures and downstream provisioning failures.
+I opened her account and checked the username, email, Federation ID, Salesforce license and Standard User profile.
 
-![Salesforce sign-in logs showing successful, failed and interrupted events](screenshots/20.png)
+This confirmed that JIT created the account and that my SAML attribute and profile mappings worked.
 
-## Step 15 — Review administrative audit logs
+![Brenda's Salesforce account details](screenshots/19.png)
 
-I opened **Salesforce > Audit logs** and investigated an `Add app role assignment grant to user` event from November 25, 2026.
+## Step 14: Review sign-in logs
 
-The Activity tab identified the initiating administrator. The Target(s) tab identified Salesforce and Emma Howard. Modified Properties confirmed the Standard User application role assignment. I matched Emma's object ID with her sign-in event to understand how directory identifiers support investigations.
+I went to **Salesforce > Sign-in logs** in Entra ID. I reviewed seven interactive sign-in events: four successful, two failed and one interrupted.
 
-This provides evidence of who granted access, when it happened, which user received it and which role was assigned.
+- Brenda Reyes: Successful Entra authentication. The log noted existing MFA evidence in the token, not necessarily a new MFA prompt.
+- Emma Howard: Error `AADSTS50126`, meaning an incorrect username or password.
+- amorgan: Error `AADSTS50105`, meaning the employee was not assigned to Salesforce.
 
-![Enterprise application audit logs](screenshots/21.png)
+Conditional Access showed Not applied for these events after the earlier policy change.
 
-![Audit target objects: Salesforce service principal and Emma Howard](screenshots/22.png)
+Sign-in logs help me find out whether a problem is caused by incorrect credentials, missing application access or another part of the sign-in process.
 
-![Modified properties showing Standard User role assignment](screenshots/23.png)
+![Salesforce sign-in logs](screenshots/20.png)
 
----
+## Step 15: Review audit logs
+
+I went to **Salesforce > Audit logs** and opened an Add app role assignment grant to user event from November 25, 2026.
+
+![Salesforce audit logs](screenshots/21.png)
+
+The Activity tab showed which administrator granted access. The Target(s) tab showed Salesforce and Emma Howard.
+
+![Audit log targets](screenshots/22.png)
+
+The Modified Properties tab showed that Emma received the Standard User application role. I also matched her user Object ID with the ID in her sign-in log.
+
+Audit logs help me see who made a change, when the change happened and which user was affected.
+
+![Standard User role assignment details](screenshots/23.png)
 
 ## Results
 
-| Test | Outcome |
+| Test | Result |
 |---|---|
-| Salesforce SSO option enabled | Verified |
-| Entra and Salesforce federation metadata matched | Verified |
-| Unassigned user blocked | Passed — AADSTS50105 |
+| Salesforce SSO configuration | Verified |
+| Matching SAML metadata | Verified |
+| Unassigned employee blocked | Passed (AADSTS50105) |
 | Assigned employee authenticated in Entra | Passed |
-| Automatic Salesforce account creation | Passed — Brenda Reyes |
+| Automatic Salesforce account creation | Passed |
 | Standard User profile assigned | Passed |
-| Sign-in and audit log investigation | Completed |
+| Sign-in and audit log review | Completed |
 | Access revocation and Single Logout | Not tested |
 
-JIT handles account creation at sign-in; it does not independently deactivate a downstream account when its Entra assignment is removed. This is an important lifecycle limitation.
+JIT creates accounts automatically, but removing an employee's Entra application assignment does not automatically deactivate their Salesforce account.
 
-For the errors encountered during this implementation and what I learned, see [Troubleshooting & Lessons Learned](troubleshooting.md).
+For the problems I ran into and how I investigated them, see [Troubleshooting & Lessons Learned](troubleshooting.md).
