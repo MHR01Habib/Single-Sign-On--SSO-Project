@@ -64,4 +64,4 @@ During this project, I ran into several errors while setting up SSO and JIT. Her
 
 ---
 
-[Back to the walkthrough](README.md)
+[Back to the walkthrough](../../README.md)

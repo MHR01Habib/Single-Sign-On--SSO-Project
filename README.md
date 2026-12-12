@@ -33,7 +33,7 @@ I went to **Enterprise applications > New application** and selected Salesforce 
 
 This created a service principal in my Entra tenant. I can use it to manage who has access to Salesforce, configure SSO and review sign-in logs.
 
-![Salesforce application gallery](screenshots/01.png)
+![Salesforce application gallery](walkthrough/01-Salesforce-SAML/screenshots/01.png)
 
 ## Step 2: Enable SAML in Salesforce
 
@@ -41,7 +41,7 @@ In Salesforce Developer Edition, I went to **Setup > Single Sign-On Settings** a
 
 This allows Salesforce to accept sign-in information from an identity provider such as Entra ID. I kept the regular Salesforce login available for administrator access.
 
-![SAML enabled in Salesforce](screenshots/02.png)
+![SAML enabled in Salesforce](walkthrough/01-Salesforce-SAML/screenshots/02.png)
 
 ## Step 3: Configure the basic SAML settings
 
@@ -55,7 +55,7 @@ In Entra ID, I went to **Salesforce > Single sign-on > SAML** and entered my Sal
 
 All three used the same URL in my lab. I checked the Entity ID and Reply URL against the Salesforce metadata. I left Relay State and Logout URL blank in Entra.
 
-![Basic SAML settings in Entra ID](screenshots/03.png)
+![Basic SAML settings in Entra ID](walkthrough/01-Salesforce-SAML/screenshots/03.png)
 
 ## Step 4: Connect Entra ID and Salesforce
 
@@ -67,7 +67,7 @@ I selected RSA-SHA256 for request signing and HTTP Redirect for requests started
 
 I also checked the Salesforce metadata to make sure its Entity ID and HTTP POST Reply URL matched the settings in Entra.
 
-![Salesforce SAML configuration and endpoints](screenshots/04.png)
+![Salesforce SAML configuration and endpoints](walkthrough/01-Salesforce-SAML/screenshots/04.png)
 
 ## Step 5: Add the SSO login option
 
@@ -75,7 +75,7 @@ I went to **My Domain > Authentication Configuration** in Salesforce and enabled
 
 Employees can now start the SSO process from the Salesforce login page. I kept the regular login option so I could still access my administrator account if something went wrong.
 
-![Salesforce login options](screenshots/05.png)
+![Salesforce login options](walkthrough/01-Salesforce-SAML/screenshots/05.png)
 
 ## Step 6: Control who can access Salesforce
 
@@ -87,7 +87,7 @@ In Entra ID, I went to **Salesforce > Properties** and checked the following set
 
 Assignment required is important because it prevents unassigned employees from getting access through Entra ID. Assigned users can also find Salesforce in the My Apps portal.
 
-![Salesforce application access settings](screenshots/06.png)
+![Salesforce application access settings](walkthrough/01-Salesforce-SAML/screenshots/06.png)
 
 ## Step 7: Enable Just-in-Time (JIT) provisioning
 
@@ -100,7 +100,7 @@ In Salesforce, I edited the Detrova Entra ID SAML settings and configured:
 
 JIT lets Salesforce create an account when an approved employee signs in for the first time through SSO. I do not have to create each account manually.
 
-![JIT provisioning settings](screenshots/07.png)
+![JIT provisioning settings](walkthrough/01-Salesforce-SAML/screenshots/07.png)
 
 ## Step 8: Map user information
 
@@ -119,19 +119,19 @@ Dynamic claims pull information from the account of the employee signing in. For
 
 The screenshot shows my original email mapping using `user.mail`. I corrected it in Step 12.
 
-![SAML claims for JIT provisioning](screenshots/08.png)
+![SAML claims for JIT provisioning](walkthrough/01-Salesforce-SAML/screenshots/08.png)
 
 ## Step 9: Check Salesforce licenses and profiles
 
 I went to **Setup > Company Information > User Licenses** and confirmed that two Salesforce licenses were available.
 
-![Available Salesforce licenses](screenshots/09.png)
+![Available Salesforce licenses](walkthrough/01-Salesforce-SAML/screenshots/09.png)
 
 I then went to **Setup > Profiles > Standard User** and checked that the profile uses the Salesforce license.
 
 A license controls which features a user can use. A profile controls their basic permissions. I chose Standard User instead of System Administrator to avoid giving employees unnecessary administrator access.
 
-![Standard User profile](screenshots/10.png)
+![Standard User profile](walkthrough/01-Salesforce-SAML/screenshots/10.png)
 
 ## Step 10: Test an employee without access
 
@@ -141,7 +141,7 @@ A device compliance policy blocked the first attempt. I adjusted the Conditional
 
 Entra returned error `AADSTS50105`, which means the user was not assigned to Salesforce. This was the result I expected. The exact policy change was not recorded.
 
-![Unassigned employee denied access](screenshots/13.png)
+![Unassigned employee denied access](walkthrough/01-Salesforce-SAML/screenshots/13.png)
 
 ## Step 11: Assign employees to Salesforce
 
@@ -151,19 +151,19 @@ I assigned Brenda Reyes and Emma Howard the Standard User application role. I as
 
 The Entra assignment grants access through Entra. The Salesforce profile is set separately through the SAML claim.
 
-![Employees assigned to Salesforce](screenshots/14.png)
+![Employees assigned to Salesforce](walkthrough/01-Salesforce-SAML/screenshots/14.png)
 
 ## Step 12: Fix the missing email error
 
 I started the SSO process as Brenda without creating a Salesforce account first. Salesforce returned Error 5, `REQUIRED_FIELD_MISSING Email`.
 
-![Missing email error](screenshots/15.png)
+![Missing email error](walkthrough/01-Salesforce-SAML/screenshots/15.png)
 
 My original `User.Email` claim used `user.mail`, which appeared to be empty. I changed the claim to `user.userprincipalname` and checked that I had selected the correct attribute.
 
 This gave Salesforce a value for the required email field. In a real company, I would use the employee's actual email address.
 
-![Corrected User.Email claim](screenshots/17.png)
+![Corrected User.Email claim](walkthrough/01-Salesforce-SAML/screenshots/17.png)
 
 ## Step 13: Confirm that JIT created the account
 
@@ -171,13 +171,13 @@ After trying SSO again, I opened **Profiles > Standard User > View Users** in Sa
 
 Brenda Reyes appeared as an active user even though I had not created her account manually.
 
-![Automatically created Salesforce account](screenshots/18.png)
+![Automatically created Salesforce account](walkthrough/01-Salesforce-SAML/screenshots/18.png)
 
 I opened her account and checked the username, email, Federation ID, Salesforce license and Standard User profile.
 
 This confirmed that JIT created the account and that my SAML attribute and profile mappings worked.
 
-![Brenda's Salesforce account details](screenshots/19.png)
+![Brenda's Salesforce account details](walkthrough/01-Salesforce-SAML/screenshots/19.png)
 
 ## Step 14: Review sign-in logs
 
@@ -191,23 +191,23 @@ Conditional Access showed Not applied for these events after the earlier policy 
 
 Sign-in logs help me find out whether a problem is caused by incorrect credentials, missing application access or another part of the sign-in process.
 
-![Salesforce sign-in logs](screenshots/20.png)
+![Salesforce sign-in logs](walkthrough/01-Salesforce-SAML/screenshots/20.png)
 
 ## Step 15: Review audit logs
 
 I went to **Salesforce > Audit logs** and opened an Add app role assignment grant to user event from November 25, 2026.
 
-![Salesforce audit logs](screenshots/21.png)
+![Salesforce audit logs](walkthrough/01-Salesforce-SAML/screenshots/21.png)
 
 The Activity tab showed which administrator granted access. The Target(s) tab showed Salesforce and Emma Howard.
 
-![Audit log targets](screenshots/22.png)
+![Audit log targets](walkthrough/01-Salesforce-SAML/screenshots/22.png)
 
 The Modified Properties tab showed that Emma received the Standard User application role. I also matched her user Object ID with the ID in her sign-in log.
 
 Audit logs help me see who made a change, when the change happened and which user was affected.
 
-![Standard User role assignment details](screenshots/23.png)
+![Standard User role assignment details](walkthrough/01-Salesforce-SAML/screenshots/23.png)
 
 ## Results
 
@@ -224,4 +224,4 @@ Audit logs help me see who made a change, when the change happened and which use
 
 JIT creates accounts automatically, but removing an employee's Entra application assignment does not automatically deactivate their Salesforce account.
 
-For the problems I ran into and how I investigated them, see [Troubleshooting & Lessons Learned](troubleshooting.md).
+For the problems I ran into and how I investigated them, see [Troubleshooting & Lessons Learned](walkthrough/01-Salesforce-SAML/troubleshooting.md).
