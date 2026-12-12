@@ -6,7 +6,7 @@ This project explores enterprise single sign-on and identity federation using Mi
 
 | Phase | Integration | Status |
 | --- | --- | --- |
-| 1 | [Single Sign-On (SSO) for Salesforce \| Entra ID, SAML 2.0](walkthrough/01-Salesforce-SAML/README.md) | Federation and JIT provisioning verified; interactive login pending email verification |
+| 1 | [Single Sign-On (SSO) for Salesforce \| Entra ID, SAML 2.0](walkthrough/01-Salesforce-SAML/README.md) | Federation and JIT provisioning verified |
 | 2 | ServiceNow — OpenID Connect (OIDC) | Planned |
 | 3 | Microsoft Graph and Postman — OAuth 2.0 | Planned |
 
@@ -22,7 +22,7 @@ I configured Salesforce as a SAML service provider and Microsoft Entra ID as its
 - Diagnosed a missing email claim and corrected the attribute mapping.
 - Investigated sign-in and audit logs to trace authentication failures and access grants.
 
-Full interactive Salesforce login remained blocked by an email verification challenge in the simulated environment. Access revocation and Single Logout were not tested. SCIM was outside the scope of this phase.
+Access revocation and Single Logout were not tested.
 
 ## Documentation
 

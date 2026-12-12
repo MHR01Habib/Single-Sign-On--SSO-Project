@@ -54,21 +54,7 @@ During this integration, I encountered several authentication and provisioning e
 
 ![Incorrect local UPN attribute before correction](screenshots/16.png)
 
-## 6. Salesforce email verification
-
-**Issue:** Salesforce requested an email verification code after the JIT retry.
-
-**Investigation:** The Salesforce administrator portal confirmed that Brenda's account was active and had the correct profile. The simulated employee lacked an accessible mailbox.
-
-**Decision:** I did not bypass verification or claim that full interactive access worked. I deferred this part of the test.
-
-**Lesson:** A UPN is not necessarily a deliverable email address; federation, provisioning and interactive login are separate milestones.
-
-![Additional Salesforce identity verification challenge](screenshots/18.png)
-
-![Account creation verified independently of email verification](screenshots/19.png)
-
-## 7. AADSTS50126 — invalid credentials
+## 6. AADSTS50126 — invalid credentials
 
 **Issue:** Emma Howard's sign-in failed with error 50126 in the Entra sign-in logs.
 

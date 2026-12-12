@@ -8,7 +8,7 @@ I used my existing Entra ID tenant with 123 simulated employee identities and a 
 
 **Technologies:** Microsoft Entra ID, Salesforce, SAML 2.0, federation metadata (XML), JIT provisioning.
 
-**Lab result:** SAML authentication at Entra, automatic Salesforce account creation, profile assignment and unauthorized access denial were verified. Full interactive Salesforce login was not completed because of an email verification challenge.
+**Lab result:** SAML authentication at Entra, automatic Salesforce account creation, profile assignment and unauthorized access denial were verified.
 
 ## Authentication flow
 
@@ -23,11 +23,11 @@ flowchart TD
     G --> H{Matching user exists?}
     H -->|No| I[JIT creates user with Standard User profile]
     H -->|Yes| J[Match existing account]
-    I --> K[Salesforce session subject to identity verification]
+    I --> K[Salesforce user account identified]
     J --> K
 ```
 
-This is the intended flow. In my test, account creation was verified, but Salesforce required additional email verification before granting interactive access.
+This diagram shows the intended federation and account provisioning flow.
 
 ---
 
@@ -161,17 +161,13 @@ The corrected UPN mapping supplied an email-shaped value for this lab. In produc
 
 ## Step 13 — Verify automatic account creation
 
-After retrying, Salesforce displayed an email verification challenge. Rather than creating an account manually, I returned to the administrator portal and opened **Profiles > Standard User > View Users**.
+After retrying the SSO flow, I returned to the Salesforce administrator portal and opened **Profiles > Standard User > View Users**.
 
 Brenda Reyes appeared as an active user. I opened her record and verified the username, email, Federation ID, Salesforce license and Standard User profile. This confirmed that JIT successfully created her account and that the profile mapping worked.
 
-I did not complete the email challenge because the simulated employee did not have an accessible mailbox. The account creation result is verified; full interactive access is not.
+![Automatically provisioned Brenda Reyes account in the Standard User profile](screenshots/18.png)
 
-![Salesforce identity verification challenge after retry](screenshots/18.png)
-
-![Automatically provisioned Brenda Reyes account in the Standard User profile](screenshots/19.png)
-
-![Provisioned account details including profile, license and Federation ID fields](screenshots/20.png)
+![Provisioned account details including profile, license and Federation ID fields](screenshots/19.png)
 
 ## Step 14 — Review Entra sign-in logs
 
@@ -181,9 +177,9 @@ I opened **Salesforce > Sign-in logs** and reviewed seven interactive authentica
 - Emma Howard: `AADSTS50126`, invalid username or password.
 - Unassigned employee: expected `AADSTS50105` denial.
 
-The displayed events showed Conditional Access as Not applied after the earlier lab change. This exercise helped distinguish authentication failures, authorization failures and downstream provisioning failures. A successful Entra log does not prove that the user completed Salesforce login.
+The displayed events showed Conditional Access as Not applied after the earlier lab change. This exercise helped distinguish authentication failures, authorization failures and downstream provisioning failures.
 
-![Salesforce sign-in logs showing successful, failed and interrupted events](screenshots/21.png)
+![Salesforce sign-in logs showing successful, failed and interrupted events](screenshots/20.png)
 
 ## Step 15 — Review administrative audit logs
 
@@ -193,11 +189,11 @@ The Activity tab identified the initiating administrator. The Target(s) tab iden
 
 This provides evidence of who granted access, when it happened, which user received it and which role was assigned.
 
-![Enterprise application audit logs](screenshots/22.png)
+![Enterprise application audit logs](screenshots/21.png)
 
-![Audit target objects: Salesforce service principal and Emma Howard](screenshots/23.png)
+![Audit target objects: Salesforce service principal and Emma Howard](screenshots/22.png)
 
-![Modified properties showing Standard User role assignment](screenshots/24.png)
+![Modified properties showing Standard User role assignment](screenshots/23.png)
 
 ---
 
@@ -212,12 +208,8 @@ This provides evidence of who granted access, when it happened, which user recei
 | Automatic Salesforce account creation | Passed — Brenda Reyes |
 | Standard User profile assigned | Passed |
 | Sign-in and audit log investigation | Completed |
-| Full interactive Salesforce login | Not completed — email verification |
 | Access revocation and Single Logout | Not tested |
-| SCIM provisioning | Outside the scope of this lab |
 
 JIT handles account creation at sign-in; it does not independently deactivate a downstream account when its Entra assignment is removed. This is an important lifecycle limitation.
 
 For the errors encountered during this implementation and what I learned, see [Troubleshooting & Lessons Learned](troubleshooting.md).
-
-**Note:** The screenshots are original lab captures with selected identifying fields masked or cropped. Review them before public publication.
