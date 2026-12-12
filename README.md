@@ -220,7 +220,6 @@ Audit logs help me see who made a change, when the change happened and which use
 | Automatic Salesforce account creation | Passed |
 | Standard User profile assigned | Passed |
 | Sign-in and audit log review | Completed |
-| Access revocation and Single Logout | Not tested |
 
 JIT creates accounts automatically, but removing an employee's Entra application assignment does not automatically deactivate their Salesforce account.
 
